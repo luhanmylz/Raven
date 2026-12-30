@@ -1,0 +1,45 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Raven</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#111827">
+<style>body{font-family:sans-serif;background:#111827;color:#fff;margin:0;padding:16px}h1{text-align:center}
+#chat{height:55vh;overflow:auto;background:#1f2937;border-radius:12px;padding:12px;margin-bottom:12px}
+.msg{margin:8px 0;padding:10px;border-radius:12px}.you{background:#2563eb;text-align:right}.raven{background:#374151}
+input,button{padding:14px;border-radius:12px;border:0;font-size:16px}input{flex:1}
+.row{display:flex;gap:8px}button{background:#f59e0b;font-weight:bold}</style></head>
+<body><h1>🤖 Raven</h1>
+<div id="chat"><div class="msg raven">Hello Luhan, I am Raven. Tap 🎤 and talk to me, or type. Ask me homework, stories, jokes. Tap 🖼️ to draw.</div></div>
+<input id="key" placeholder="Paste your Gemini AIza key here" style="width:100%;margin-bottom:10px">
+<div class="row"><input id="txt" placeholder="Type to Raven..."><button onclick="sendText()">Send</button></div>
+<div class="row" style="margin-top:10px"><button onclick="startMic()">🎤 Talk</button><button onclick="draw()">🖼️ Draw for me</button></div>
+<img id="pic" style="width:100%;margin-top:12px;border-radius:12px">
+<script>
+let chat=document.getElementById('chat');
+function add(t,c){let d=document.createElement('div');d.className='msg '+c;d.textContent=t;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;}
+function speak(t){let u=new SpeechSynthesisUtterance(t);u.lang='en';speechSynthesis.speak(u);}
+async function ask(q){
+  let key=document.getElementById('key').value||localStorage.getItem('rk')||'';
+  localStorage.setItem('rk',key);
+  let url=`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${key}`;
+  let data={contents:[{parts:[{text:`You are Raven, best friend of Luhan. Help homework simple, tell stories/jokes, chat friendly, short. Luhan says: ${q}`}]}]};
+  let r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  let j=await r.json();
+  return j.candidates?.[0]?.content?.parts?.[0]?.text || ('Error: '+JSON.stringify(j).slice(0,300));
+}
+async function sendText(){
+  let t=document.getElementById('txt').value; if(!t)return;
+  add('You: '+t,'you'); document.getElementById('txt').value='';
+  let a=await ask(t); add('Raven: '+a,'raven'); speak(a);
+}
+function startMic(){
+  let SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){alert('Mic not supported, type instead');return;}
+  let rec=new SR(); rec.lang='en'; rec.onresult=e=>{let t=e.results[0][0].transcript;document.getElementById('txt').value=t;sendText();}; rec.start();
+}
+function draw(){
+  let t=document.getElementById('txt').value||'cute robot Raven in Uganda village cartoon';
+  document.getElementById('pic').src=`https://image.pollinations.ai/prompt/${encodeURIComponent(t)}?width=512&height=512`;
+  add('Raven is drawing: '+t,'raven');
+}
+if(localStorage.getItem('rk'))document.getElementById('key').value=localStorage.getItem('rk');
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
+</body></html>
